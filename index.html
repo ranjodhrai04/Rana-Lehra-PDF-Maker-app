@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rana Documents — JPG to PDF</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@300;400;600;700;900&family=Barlow:wght@300;400;500&family=Cinzel:wght@700;900&display=swap');
+
+:root {
+  --neon: #39ff14;
+  --neon-dim: #1aad07;
+  --neon-glow: rgba(57,255,20,0.35);
+  --neon-faint: rgba(57,255,20,0.07);
+  --dark: #080c08;
+  --dark-2: #0b100b;
+  --panel: #0e150e;
+  --panel-2: #111811;
+  --border: rgba(57,255,20,0.18);
+  --border-strong: rgba(57,255,20,0.45);
+  --text: #c2d8c2;
+  --text-dim: #537053;
+  --danger: #ff3939;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--dark);
+  color: var(--text);
+  font-family: 'Barlow', sans-serif;
+  font-weight: 300;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ═══════════════════════════════════════
+   SPLASH SCREEN
+═══════════════════════════════════════ */
+#splash {
+  position: fixed;
+  inset: 0;
+  background: #030503;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  overflow: hidden;
+}
+
+/* Radial burst behind logo */
+#splash::before {
+  content: '';
+  position: absolute;
+  width: 600px;
+  height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(57,255,20,0.12) 0%, transparent 70%);
+  animation: splashBurst 3s ease-out forwards;
+}
+
+@keyframes splashBurst {
+  0%   { transform: scale(0); opacity: 0; }
+  40%  { opacity: 1; }
+  100% { transform: scale(2.5); opacity: 0; }
+}
+
+/* Grid lines on splash */
+#splash::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(57,255,20,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(57,255,20,0.03) 1px, transparent 1px);
+  background-size: 50px 50px;
+  animation: gridFade 3s ease forwards;
+}
+
+@keyframes gridFade {
+  0% { opacity: 0; }
+  30% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.splash-inner {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+
+/* Decorative top bar */
+.splash-topbar {
+  width: 2px;
+  height: 0;
+  background: var(--neon);
+  box-shadow: 0 0 12px var(--neon);
+  margin-bottom: 32px;
+  animation: growBar 0.6s 0.2s ease forwards;
+}
+
+@keyframes growBar {
+  to { height: 60px; }
+}
+
+/* RANA text */
+.splash-rana {
+  font-family: 'Cinzel', serif;
+  font-weight: 900;
+  font-size: clamp(64px, 14vw, 120px);
+  color: var(--neon);
+  text-shadow:
+    0 0 20px var(--neon),
+    0 0 60px rgba(57,255,20,0.5),
+    0 0 120px rgba(57,255,20,0.2);
+  letter-spacing: 18px;
+  opacity: 0;
+  transform: translateY(30px) scale(0.85);
+  animation: splashRana 0.9s 0.7s cubic-bezier(0.16,1,0.3,1) forwards;
+  line-height: 1;
+}
+
+@keyframes splashRana {
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Lehra text */
+.splash-lehra {
+  font-family: 'Cinzel', serif;
+  font-weight: 700;
+  font-size: clamp(20px, 4vw, 38px);
+  color: #fff;
+  letter-spacing: clamp(8px, 3vw, 22px);
+  text-transform: uppercase;
+  opacity: 0;
+  animation: splashLehra 0.8s 1.3s ease forwards;
+  margin-top: -6px;
+}
+
+@keyframes splashLehra {
+  0%  { opacity: 0; transform: translateY(10px); }
+  100%{ opacity: 1; transform: translateY(0); }
+}
+
+/* Tagline */
+.splash-tagline {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 5px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  opacity: 0;
+  margin-top: 24px;
+  animation: splashLehra 0.8s 1.8s ease forwards;
+}
+
+/* Bottom bar */
+.splash-bottombar {
+  width: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--neon), transparent);
+  margin-top: 28px;
+  animation: growWide 0.8s 1.5s ease forwards;
+  box-shadow: 0 0 10px var(--neon);
+}
+
+@keyframes growWide {
+  to { width: 260px; }
+}
+
+/* Loading dots */
+.splash-loading {
+  display: flex;
+  gap: 8px;
+  margin-top: 48px;
+  opacity: 0;
+  animation: splashLehra 0.5s 2s ease forwards;
+}
+
+.splash-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--neon);
+  border-radius: 50%;
+  animation: dotBounce 0.8s ease-in-out infinite;
+  box-shadow: 0 0 6px var(--neon);
+}
+
+.splash-dot:nth-child(2) { animation-delay: 0.15s; }
+.splash-dot:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes dotBounce {
+  0%, 100% { transform: translateY(0); opacity: 0.4; }
+  50%       { transform: translateY(-8px); opacity: 1; }
+}
+
+/* Splash exit animation */
+#splash.hide {
+  animation: splashExit 0.7s ease forwards;
+}
+
+@keyframes splashExit {
+  0%   { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.04); pointer-events: none; }
+}
+
+/* ═══════════════════════════════════════
+   MAIN APP
+═══════════════════════════════════════ */
+#mainApp {
+  opacity: 0;
+  transition: opacity 0.6s ease 0.1s;
+}
+
+#mainApp.visible { opacity: 1; }
+
+/* Grid background */
+#mainApp::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(57,255,20,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(57,255,20,0.03) 1px, transparent 1px);
+  background-size: 44px 44px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app {
+  position: relative;
+  z-index: 1;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 20px 60px;
+}
+
+/* ── HEADER ── */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px 0 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 40px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* Small R emblem */
+.logo-emblem {
+  width: 42px;
+  height: 42px;
+  border: 2px solid var(--neon);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 12px rgba(57,255,20,0.25), inset 0 0 12px rgba(57,255,20,0.05);
+  flex-shrink: 0;
+}
+
+.logo-emblem span {
+  font-family: 'Cinzel', serif;
+  font-weight: 900;
+  font-size: 22px;
+  color: var(--neon);
+  text-shadow: 0 0 8px var(--neon);
+  line-height: 1;
+}
+
+.logo-text { display: flex; flex-direction: column; gap: 1px; }
+
+.logo-name {
+  font-family: 'Cinzel', serif;
+  font-weight: 700;
+  font-size: 18px;
+  color: #fff;
+  letter-spacing: 3px;
+  line-height: 1;
+}
+
+.logo-name strong {
+  color: var(--neon);
+  text-shadow: 0 0 10px rgba(57,255,20,0.5);
+}
+
+.logo-sub {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px;
+  color: var(--text-dim);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--neon);
+  box-shadow: 0 0 8px var(--neon);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,100%{ opacity:1; box-shadow:0 0 8px var(--neon); }
+  50%    { opacity:0.4; box-shadow:0 0 18px var(--neon); }
+}
+
+.status-text {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  color: var(--neon-dim);
+  letter-spacing: 1px;
+}
+
+/* ── HERO ── */
+.hero {
+  text-align: center;
+  margin-bottom: 44px;
+}
+
+.hero-tag {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 5px;
+  color: var(--text-dim);
+  display: block;
+  margin-bottom: 14px;
+}
+
+.hero h1 {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: clamp(44px, 9vw, 84px);
+  line-height: 0.9;
+  color: #fff;
+  letter-spacing: -1px;
+  text-transform: uppercase;
+  margin-bottom: 18px;
+}
+
+.hero h1 em {
+  color: var(--neon);
+  font-style: normal;
+  text-shadow: 0 0 30px var(--neon-glow);
+}
+
+.hero p {
+  font-size: 14px;
+  color: var(--text-dim);
+  max-width: 440px;
+  margin: 0 auto;
+  line-height: 1.7;
+  letter-spacing: 0.3px;
+}
+
+/* ── WORKSPACE ── */
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr 310px;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 780px) {
+  .workspace { grid-template-columns: 1fr; }
+}
+
+/* ── PANELS ── */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+}
+
+.panel::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--neon), transparent);
+  opacity: 0.5;
+}
+
+.panel-header {
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panel-title {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--neon);
+  text-transform: uppercase;
+}
+
+.panel-badge {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  letter-spacing: 1px;
+}
+
+.panel-body { padding: 20px; }
+
+/* ── UPLOAD BUTTONS — COMPUTER & PHONE ── */
+.upload-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 480px) {
+  .upload-buttons { grid-template-columns: 1fr; }
+}
+
+.upload-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 22px 16px;
+  border: 2px solid var(--border-strong);
+  background: var(--neon-faint);
+  cursor: pointer;
+  transition: all 0.22s ease;
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.upload-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(57,255,20,0.06);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.upload-btn:hover::after, .upload-btn:active::after { opacity: 1; }
+
+.upload-btn:hover, .upload-btn:active {
+  border-color: var(--neon);
+  box-shadow: 0 0 20px rgba(57,255,20,0.15), inset 0 0 20px rgba(57,255,20,0.06);
+  transform: translateY(-2px);
+}
+
+.upload-btn:active { transform: translateY(0); }
+
+.upload-btn-icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+.upload-btn-icon svg { width: 100%; height: 100%; }
+
+.upload-btn-label {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #fff;
+  line-height: 1.1;
+}
+
+.upload-btn-sub {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px;
+  color: var(--text-dim);
+  letter-spacing: 1px;
+}
+
+#fileInputComputer { display: none; }
+#fileInputPhone    { display: none; }
+
+/* ── DROP ZONE (drag area only) ── */
+.drop-zone {
+  border: 1px dashed var(--border);
+  padding: 18px;
+  text-align: center;
+  transition: all 0.22s ease;
+  background: transparent;
+  margin-bottom: 0;
+}
+
+.drop-zone.dragover {
+  border-color: var(--neon);
+  background: rgba(57,255,20,0.07);
+  box-shadow: inset 0 0 30px rgba(57,255,20,0.05);
+}
+
+.drop-zone-text {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  color: var(--text-dim);
+  letter-spacing: 2px;
+}
+
+/* ── FILE LIST ── */
+.file-list {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.file-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  animation: slideIn 0.2s ease;
+}
+
+@keyframes slideIn {
+  from { opacity:0; transform:translateY(-5px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+.file-thumb {
+  width: 40px; height: 40px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.file-info { flex: 1; min-width: 0; }
+
+.file-name {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  color: var(--neon);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 2px;
+}
+
+.file-size { font-size: 10px; color: var(--text-dim); }
+
+.file-order {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px;
+  color: var(--text-dim);
+  width: 18px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.file-remove {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 4px 6px;
+  line-height: 1;
+  transition: color 0.15s;
+  flex-shrink: 0;
+}
+
+.file-remove:hover { color: var(--danger); }
+
+.empty-hint {
+  text-align: center;
+  padding: 14px;
+  color: var(--text-dim);
+  font-size: 10px;
+  font-family: 'Share Tech Mono', monospace;
+  border: 1px dashed var(--border);
+  letter-spacing: 2px;
+  display: none;
+  margin-top: 12px;
+}
+
+/* ── STATS ── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.stat-box {
+  padding: 14px 10px;
+  background: var(--dark-2);
+  border: 1px solid var(--border);
+  text-align: center;
+}
+
+.stat-value {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 20px;
+  color: var(--neon);
+  text-shadow: 0 0 10px rgba(57,255,20,0.4);
+  display: block;
+  margin-bottom: 3px;
+}
+
+.stat-label {
+  font-size: 9px;
+  color: var(--text-dim);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+/* ── SIDEBAR ── */
+.sidebar { display: flex; flex-direction: column; gap: 18px; }
+
+.option-row {
+  display: flex; flex-direction: column; gap: 5px;
+  margin-bottom: 13px;
+}
+
+.option-label {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+}
+
+.option-select, .option-input {
+  width: 100%;
+  background: var(--dark-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  padding: 8px 11px;
+  cursor: pointer;
+  appearance: none;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.option-select:focus, .option-input:focus {
+  border-color: var(--neon);
+  box-shadow: 0 0 8px rgba(57,255,20,0.1);
+}
+
+.select-wrapper { position: relative; }
+
+.select-wrapper::after {
+  content: '▼';
+  position: absolute;
+  right: 10px; top: 50%;
+  transform: translateY(-50%);
+  font-size: 7px;
+  color: var(--neon);
+  pointer-events: none;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 10px;
+}
+
+.toggle-label { font-size: 11px; color: var(--text); }
+
+.toggle {
+  width: 34px; height: 18px;
+  background: var(--dark-2);
+  border: 1px solid var(--border);
+  position: relative;
+  cursor: pointer;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.toggle.on {
+  background: var(--neon-faint);
+  border-color: var(--neon);
+  box-shadow: 0 0 7px rgba(57,255,20,0.2);
+}
+
+.toggle::after {
+  content: '';
+  position: absolute;
+  width: 10px; height: 10px;
+  top: 3px; left: 3px;
+  background: var(--text-dim);
+  transition: all 0.2s;
+}
+
+.toggle.on::after {
+  left: 19px;
+  background: var(--neon);
+  box-shadow: 0 0 5px var(--neon);
+}
+
+.neon-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--neon), transparent);
+  opacity: 0.25;
+  margin: 4px 0 14px;
+}
+
+/* ── CONVERT BUTTON ── */
+.btn-convert {
+  width: 100%;
+  padding: 16px;
+  background: var(--neon);
+  border: none;
+  color: var(--dark);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 17px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+
+.btn-convert:hover:not(:disabled) {
+  box-shadow: 0 0 28px var(--neon), 0 0 55px rgba(57,255,20,0.25);
+  transform: translateY(-1px);
+}
+
+.btn-convert:active:not(:disabled) { transform: translateY(0); }
+
+.btn-convert:disabled {
+  background: var(--panel-2);
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  cursor: not-allowed;
+}
+
+.btn-convert::before {
+  content: '';
+  position: absolute;
+  top: -50%; left: -60%;
+  width: 40%; height: 200%;
+  background: rgba(255,255,255,0.18);
+  transform: skewX(-20deg);
+  transition: left 0.4s ease;
+}
+
+.btn-convert:hover:not(:disabled)::before { left: 120%; }
+
+/* ── PROGRESS ── */
+.progress-container { margin-top: 14px; display: none; }
+.progress-container.visible { display: block; }
+
+.progress-label {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--neon-dim);
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+
+.progress-bar {
+  height: 3px;
+  background: var(--dark-2);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--neon);
+  width: 0%;
+  transition: width 0.3s ease;
+  box-shadow: 0 0 8px var(--neon);
+}
+
+/* ── LOG ── */
+.log-area {
+  background: var(--dark);
+  border: 1px solid var(--border);
+  padding: 12px 14px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  color: var(--neon-dim);
+  max-height: 120px;
+  overflow-y: auto;
+  line-height: 1.9;
+}
+
+.log-area::-webkit-scrollbar { width: 3px; }
+.log-area::-webkit-scrollbar-track { background: var(--dark); }
+.log-area::-webkit-scrollbar-thumb { background: var(--border); }
+
+.log-line { display: block; }
+.log-line.success { color: var(--neon); }
+.log-line.error   { color: var(--danger); }
+.log-line.info    { color: var(--text-dim); }
+
+/* ── CORNER DECO ── */
+.corner-deco {
+  position: fixed;
+  width: 60px; height: 60px;
+  pointer-events: none;
+  z-index: 10;
+  opacity: 0.3;
+}
+
+.corner-deco.tl { top:0; left:0; border-top:2px solid var(--neon); border-left:2px solid var(--neon); }
+.corner-deco.tr { top:0; right:0; border-top:2px solid var(--neon); border-right:2px solid var(--neon); }
+.corner-deco.bl { bottom:0; left:0; border-bottom:2px solid var(--neon); border-left:2px solid var(--neon); }
+.corner-deco.br { bottom:0; right:0; border-bottom:2px solid var(--neon); border-right:2px solid var(--neon); }
+
+/* ── FOOTER ── */
+footer {
+  margin-top: 50px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.footer-text {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px;
+  color: var(--text-dim);
+  letter-spacing: 2px;
+}
+
+.footer-text span { color: var(--neon); }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════
+     SPLASH SCREEN
+══════════════════════════════════ -->
+<div id="splash">
+  <div class="splash-inner">
+    <div class="splash-topbar"></div>
+    <div class="splash-rana">RANA</div>
+    <div class="splash-lehra">Lehra</div>
+    <div class="splash-tagline">// Document Conversion Suite</div>
+    <div class="splash-bottombar"></div>
+    <div class="splash-loading">
+      <div class="splash-dot"></div>
+      <div class="splash-dot"></div>
+      <div class="splash-dot"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     MAIN APP
+══════════════════════════════════ -->
+<div id="mainApp">
+  <div class="corner-deco tl"></div>
+  <div class="corner-deco tr"></div>
+  <div class="corner-deco bl"></div>
+  <div class="corner-deco br"></div>
+
+  <div class="app">
+    <!-- HEADER -->
+    <header>
+      <div class="logo">
+        <div class="logo-emblem"><span>R</span></div>
+        <div class="logo-text">
+          <span class="logo-name"><strong>Rana</strong> Documents</span>
+          <span class="logo-sub">by Rana Lehra · JPG to PDF</span>
+        </div>
+      </div>
+      <div class="status-bar">
+        <div class="status-dot"></div>
+        <span class="status-text">SYSTEM ONLINE</span>
+      </div>
+    </header>
+
+    <!-- HERO -->
+    <div class="hero">
+      <span class="hero-tag">// rana documents · conversion module</span>
+      <h1>JPG to<br><em>PDF</em></h1>
+      <p>Convert your images to a professional PDF instantly. Works on any device — computer or phone. No uploads. 100% private.</p>
+    </div>
+
+    <!-- WORKSPACE -->
+    <div class="workspace">
+
+      <!-- LEFT PANEL -->
+      <div>
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">// File Queue</span>
+            <span class="panel-badge" id="fileCount">0 FILES</span>
+          </div>
+          <div class="panel-body">
+
+            <!-- ══ UPLOAD BUTTONS ══ -->
+            <div class="upload-buttons">
+
+              <!-- From Computer -->
+              <div class="upload-btn" onclick="document.getElementById('fileInputComputer').click()">
+                <div class="upload-btn-icon">
+                  <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="4" y="6" width="40" height="28" rx="2" stroke="#39ff14" stroke-width="2" fill="rgba(57,255,20,0.05)"/>
+                    <line x1="16" y1="40" x2="32" y2="40" stroke="#39ff14" stroke-width="2"/>
+                    <line x1="24" y1="34" x2="24" y2="40" stroke="#39ff14" stroke-width="2"/>
+                    <polyline points="18,22 24,16 30,22" stroke="#39ff14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <line x1="24" y1="16" x2="24" y2="30" stroke="#39ff14" stroke-width="2" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <div class="upload-btn-label">From<br>Computer</div>
+                <div class="upload-btn-sub">CLICK TO BROWSE</div>
+              </div>
+
+              <!-- From Phone -->
+              <div class="upload-btn" onclick="document.getElementById('fileInputPhone').click()">
+                <div class="upload-btn-icon">
+                  <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="14" y="4" width="20" height="36" rx="3" stroke="#39ff14" stroke-width="2" fill="rgba(57,255,20,0.05)"/>
+                    <line x1="21" y1="8" x2="27" y2="8" stroke="#39ff14" stroke-width="2" stroke-linecap="round"/>
+                    <circle cx="24" cy="35" r="1.5" fill="#39ff14"/>
+                    <polyline points="20,22 24,17 28,22" stroke="#39ff14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <line x1="24" y1="17" x2="24" y2="29" stroke="#39ff14" stroke-width="2" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <div class="upload-btn-label">From<br>Phone</div>
+                <div class="upload-btn-sub">CAMERA OR GALLERY</div>
+              </div>
+
+            </div>
+
+            <!-- Hidden inputs -->
+            <!-- Desktop: no capture attribute so file browser opens -->
+            <input type="file" id="fileInputComputer" multiple accept="image/*">
+            <!-- Phone: capture="environment" opens camera, also allows gallery -->
+            <input type="file" id="fileInputPhone" multiple accept="image/*" capture="environment">
+
+            <!-- Drag & Drop area -->
+            <div class="drop-zone" id="dropZone">
+              <span class="drop-zone-text">↓ OR DRAG & DROP FILES HERE ↓</span>
+            </div>
+
+            <!-- File list -->
+            <div class="file-list" id="fileList"></div>
+            <div class="empty-hint" id="emptyHint">NO FILES IN QUEUE</div>
+
+          </div>
+        </div>
+
+        <!-- STATS -->
+        <div class="panel" style="margin-top:18px;">
+          <div class="panel-header">
+            <span class="panel-title">// Queue Stats</span>
+          </div>
+          <div class="panel-body">
+            <div class="stats-grid">
+              <div class="stat-box">
+                <span class="stat-value" id="statFiles">0</span>
+                <span class="stat-label">Images</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-value" id="statSize">0 KB</span>
+                <span class="stat-label">Total Size</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-value" id="statPages">0</span>
+                <span class="stat-label">PDF Pages</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-value" id="statStatus">—</span>
+                <span class="stat-label">Status</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SIDEBAR -->
+      <div class="sidebar">
+
+        <!-- CONFIG -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">// Settings</span>
+          </div>
+          <div class="panel-body">
+            <div class="option-row">
+              <label class="option-label">Page Size</label>
+              <div class="select-wrapper">
+                <select class="option-select" id="pageSize">
+                  <option value="a4">A4 (210×297mm)</option>
+                  <option value="letter">Letter (8.5×11in)</option>
+                  <option value="legal">Legal (8.5×14in)</option>
+                  <option value="a3">A3 (297×420mm)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="option-row">
+              <label class="option-label">Orientation</label>
+              <div class="select-wrapper">
+                <select class="option-select" id="orientation">
+                  <option value="portrait">Portrait</option>
+                  <option value="landscape">Landscape</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="option-row">
+              <label class="option-label">Output Filename</label>
+              <input type="text" class="option-input" id="outputName" value="rana-document" placeholder="rana-document">
+            </div>
+
+            <div class="option-row">
+              <label class="option-label">Image Quality</label>
+              <div class="select-wrapper">
+                <select class="option-select" id="imgQuality">
+                  <option value="1.0">Maximum (100%)</option>
+                  <option value="0.92" selected>High (92%)</option>
+                  <option value="0.75">Standard (75%)</option>
+                  <option value="0.5">Compressed (50%)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="option-row">
+              <label class="option-label">Image Fit</label>
+              <div class="select-wrapper">
+                <select class="option-select" id="imageFit">
+                  <option value="contain">Fit to Page</option>
+                  <option value="fill">Fill Page</option>
+                  <option value="center">Center (No Scale)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="neon-divider"></div>
+
+            <div class="toggle-row">
+              <span class="toggle-label">Page Numbers</span>
+              <div class="toggle" id="togglePageNums" onclick="toggleSwitch(this)"></div>
+            </div>
+            <div class="toggle-row" style="border:none;margin:0;padding-bottom:0;">
+              <span class="toggle-label">Margins (8mm)</span>
+              <div class="toggle on" id="toggleMargin" onclick="toggleSwitch(this)"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CONVERT -->
+        <div class="panel">
+          <div class="panel-body">
+            <button class="btn-convert" id="convertBtn" disabled onclick="convertToPDF()">
+              <span>▶</span> Generate PDF
+            </button>
+            <div class="progress-container" id="progressContainer">
+              <div class="progress-label">
+                <span>PROCESSING</span>
+                <span id="progressPct">0%</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LOG -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">// System Log</span>
+          </div>
+          <div class="panel-body" style="padding:0;">
+            <div class="log-area" id="logArea">
+              <span class="log-line info">[ SYS ] Rana Documents ready</span>
+              <span class="log-line info">[ SYS ] Awaiting file queue...</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <footer>
+      <span class="footer-text"><span>RANA</span> DOCUMENTS · by Rana Lehra</span>
+      <span class="footer-text">100% <span>LOCAL</span> · NO UPLOADS · PRIVATE</span>
+    </footer>
+  </div>
+</div>
+
+<script>
+  const { jsPDF } = window.jspdf;
+  let files = [];
+
+  /* ── SPLASH ── */
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      const splash = document.getElementById('splash');
+      const app = document.getElementById('mainApp');
+      splash.classList.add('hide');
+      setTimeout(() => {
+        splash.style.display = 'none';
+        app.classList.add('visible');
+      }, 700);
+    }, 3200);
+  });
+
+  /* ── TOGGLE ── */
+  function toggleSwitch(el) { el.classList.toggle('on'); }
+
+  /* ── LOG ── */
+  function log(msg, type='info') {
+    const area = document.getElementById('logArea');
+    const line = document.createElement('span');
+    line.className = `log-line ${type}`;
+    const p = type==='success'?'[ OK ]':type==='error'?'[ERR]':'[SYS]';
+    line.textContent = `${p} ${msg}`;
+    area.appendChild(line);
+    area.scrollTop = area.scrollHeight;
+  }
+
+  /* ── FILE INPUTS ── */
+  document.getElementById('fileInputComputer').addEventListener('change', e => {
+    addFiles(Array.from(e.target.files));
+    e.target.value = '';
+  });
+
+  document.getElementById('fileInputPhone').addEventListener('change', e => {
+    addFiles(Array.from(e.target.files));
+    e.target.value = '';
+  });
+
+  /* ── DRAG & DROP ── */
+  const dropZone = document.getElementById('dropZone');
+
+  dropZone.addEventListener('dragover', e => {
+    e.preventDefault();
+    dropZone.classList.add('dragover');
+  });
+
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    addFiles(Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/')));
+  });
+
+  /* ── ADD FILES ── */
+  function addFiles(newFiles) {
+    newFiles.forEach(f => {
+      files.push(f);
+      log(`Queued: ${f.name} (${fmt(f.size)})`, 'success');
+    });
+    renderList();
+    updateStats();
+  }
+
+  /* ── RENDER ── */
+  function renderList() {
+    const list = document.getElementById('fileList');
+    list.innerHTML = '';
+
+    files.forEach((f, i) => {
+      const url = URL.createObjectURL(f);
+      const item = document.createElement('div');
+      item.className = 'file-item';
+      item.innerHTML = `
+        <span class="file-order">${String(i+1).padStart(2,'0')}</span>
+        <img class="file-thumb" src="${url}" alt="">
+        <div class="file-info">
+          <div class="file-name">${f.name}</div>
+          <div class="file-size">${fmt(f.size)}</div>
+        </div>
+        <button class="file-remove" onclick="removeFile(${i})">✕</button>
+      `;
+      list.appendChild(item);
+    });
+
+    document.getElementById('convertBtn').disabled = files.length === 0;
+    document.getElementById('fileCount').textContent = `${files.length} FILE${files.length!==1?'S':''}`;
+    document.getElementById('emptyHint').style.display = files.length === 0 ? 'block' : 'none';
+  }
+
+  function removeFile(i) {
+    log(`Removed: ${files[i].name}`, 'info');
+    files.splice(i, 1);
+    renderList();
+    updateStats();
+  }
+
+  function updateStats() {
+    const total = files.reduce((a,f) => a+f.size, 0);
+    document.getElementById('statFiles').textContent = files.length;
+    document.getElementById('statSize').textContent = fmt(total);
+    document.getElementById('statPages').textContent = files.length;
+    document.getElementById('statStatus').textContent = files.length > 0 ? 'READY' : '—';
+  }
+
+  function fmt(b) {
+    if (b < 1024) return `${b}B`;
+    if (b < 1024*1024) return `${(b/1024).toFixed(1)}KB`;
+    return `${(b/1024/1024).toFixed(2)}MB`;
+  }
+
+  /* ── CONVERT ── */
+  async function convertToPDF() {
+    if (!files.length) return;
+
+    const btn  = document.getElementById('convertBtn');
+    const prog = document.getElementById('progressContainer');
+    const fill = document.getElementById('progressFill');
+    const pct  = document.getElementById('progressPct');
+
+    btn.disabled = true;
+    btn.innerHTML = '<span>⟳</span> Processing...';
+    prog.classList.add('visible');
+    document.getElementById('statStatus').textContent = 'WORKING';
+
+    const pageSize   = document.getElementById('pageSize').value;
+    const orientation= document.getElementById('orientation').value;
+    const quality    = parseFloat(document.getElementById('imgQuality').value);
+    const fit        = document.getElementById('imageFit').value;
+    const useMargin  = document.getElementById('toggleMargin').classList.contains('on');
+    const usePageNum = document.getElementById('togglePageNums').classList.contains('on');
+    const margin     = useMargin ? 8 : 0;
+
+    const pdf = new jsPDF({ orientation, unit:'mm', format:pageSize });
+    const pW  = pdf.internal.pageSize.getWidth();
+    const pH  = pdf.internal.pageSize.getHeight();
+
+    log(`Init PDF: ${pageSize.toUpperCase()} ${orientation}`, 'info');
+
+    for (let i = 0; i < files.length; i++) {
+      fill.style.width = Math.round((i/files.length)*100) + '%';
+      pct.textContent  = Math.round((i/files.length)*100) + '%';
+
+      try {
+        const imgData  = await toDataURL(files[i], quality);
+        const imgProps = pdf.getImageProperties(imgData);
+        const iW = imgProps.width, iH = imgProps.height;
+        const availW = pW - margin*2, availH = pH - margin*2;
+        let x=margin, y=margin, dW=availW, dH=availH;
+
+        if (fit==='contain') {
+          const s = Math.min(availW/iW, availH/iH);
+          dW=iW*s; dH=iH*s;
+          x=margin+(availW-dW)/2; y=margin+(availH-dH)/2;
+        } else if (fit==='center') {
+          dW=Math.min(iW*0.264583,availW); dH=Math.min(iH*0.264583,availH);
+          x=margin+(availW-dW)/2; y=margin+(availH-dH)/2;
+        }
+
+        if (i>0) pdf.addPage(pageSize, orientation);
+        pdf.addImage(imgData,'JPEG',x,y,dW,dH,undefined,'FAST');
+
+        if (usePageNum) {
+          pdf.setFontSize(8);
+          pdf.setTextColor(130,130,130);
+          pdf.text(`${i+1} / ${files.length}`, pW/2, pH-4, {align:'center'});
+        }
+
+        log(`Processed: ${files[i].name}`, 'success');
+      } catch(err) {
+        log(`Error: ${files[i].name} — ${err.message}`, 'error');
+      }
+    }
+
+    fill.style.width = '100%';
+    pct.textContent  = '100%';
+
+    const filename = (document.getElementById('outputName').value.trim() || 'rana-document') + '.pdf';
+    pdf.save(filename);
+
+    log(`Saved: ${filename}`, 'success');
+    document.getElementById('statStatus').textContent = 'DONE';
+
+    setTimeout(() => {
+      btn.disabled = false;
+      btn.innerHTML = '<span>▶</span> Generate PDF';
+      prog.classList.remove('visible');
+      fill.style.width = '0%';
+    }, 2500);
+  }
+
+  function toDataURL(file, quality) {
+    return new Promise((res, rej) => {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          c.width=img.width; c.height=img.height;
+          c.getContext('2d').drawImage(img,0,0);
+          res(c.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = rej;
+        img.src = e.target.result;
+      };
+      reader.onerror = rej;
+      reader.readAsDataURL(file);
+    });
+  }
+</script>
+</body>
+</html>
